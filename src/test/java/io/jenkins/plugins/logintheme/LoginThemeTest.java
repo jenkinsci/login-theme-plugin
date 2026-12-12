@@ -1,6 +1,7 @@
 package io.jenkins.plugins.logintheme;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
@@ -46,6 +47,19 @@ class LoginThemeTest {
         LoginTheme plugin = new LoginTheme();
         plugin.setCustomCSS("Custom CSS");
         assertEquals("Custom CSS", plugin.getCustomCSS());
+    }
+
+    @Test
+    void customCSSRenderedInStyleElement(JenkinsRule jenkinsRule) throws Exception {
+        jenkinsRule.jenkins.setSecurityRealm(jenkinsRule.createDummySecurityRealm());
+        LoginTheme plugin =
+                jenkinsRule.jenkins.getExtensionList(LoginTheme.class).get(0);
+        String css = "body { background-color: rgb(1, 2, 3); }";
+        plugin.setCustomCSS(css);
+        String content =
+                jenkinsRule.createWebClient().goTo("login").getWebResponse().getContentAsString();
+        assertTrue(content.contains("<style>" + css + "</style>"), content);
+        assertFalse(content.contains("style=\"" + css + "\""), content);
     }
 
     @Test
