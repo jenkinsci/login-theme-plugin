@@ -26,7 +26,7 @@ THE SOFTWARE.
   <div class="app-branding app-sign-in-register__branding">
     <div class="app-branding__conic">
       <j:if test="${it.customCSS != null and !it.customCSS.isEmpty()}">
-        <style><j:out value="${it.customCSSForStyleTag}"/></style>
+        <style><j:out value="${it.customCSSForStyleTag}" escape="false"/></style>
       </j:if>
       <j:set var="imagesrc" defaultValue="${imagesURL}/svgs/logo.svg" value="${it.branding}"/>
       <img src="${imagesrc}" alt="${%logo}"/>
