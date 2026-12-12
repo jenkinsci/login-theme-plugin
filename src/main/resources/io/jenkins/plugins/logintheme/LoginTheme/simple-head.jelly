@@ -28,6 +28,6 @@ THE SOFTWARE.
     </j:if>
     ${it.head}
     <j:if test="${it.customCSS != null and it.customCSS != ''}">
-        <style><%=it.customCSS%></style>
+        <style><%=h(it.customCSS)%></style>
     </j:if>
 </j:jelly>
