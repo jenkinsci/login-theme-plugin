@@ -105,6 +105,7 @@ public class LoginTheme extends SimplePageDecorator {
             previous = result;
             result = result.replaceAll("(?i)</style", "");
             result = result.replaceAll("(?i)<script", "");
+            result = result.replaceAll("(?i)</script", "");
         } while (!result.equals(previous));
         return result;
     }
