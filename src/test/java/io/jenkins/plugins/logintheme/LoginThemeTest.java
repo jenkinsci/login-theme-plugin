@@ -1,9 +1,11 @@
 package io.jenkins.plugins.logintheme;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
+import jenkins.model.Jenkins;
 import net.sf.json.JSONObject;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
@@ -46,6 +48,43 @@ class LoginThemeTest {
         LoginTheme plugin = new LoginTheme();
         plugin.setCustomCSS("Custom CSS");
         assertEquals("Custom CSS", plugin.getCustomCSS());
+    }
+
+    @Test
+    void loginPageRendersWithDefaultTheme(JenkinsRule jenkinsRule) throws Exception {
+        String page =
+                jenkinsRule.createWebClient().goTo("login").getWebResponse().getContentAsString();
+        assertTrue(page.contains("j_username"));
+        assertTrue(page.contains("j_password"));
+    }
+
+    @Test
+    void loginPageRendersCustomTheme(JenkinsRule jenkinsRule) throws Exception {
+        LoginTheme plugin = Jenkins.get().getExtensionList(LoginTheme.class).get(0);
+        plugin.setUseDefaultTheme(false);
+        plugin.setHead("<style>.custom-head { color: red; }</style>");
+        plugin.setHeader("<h3>Custom header</h3>");
+        plugin.setFooter("<p>Custom footer</p>");
+        plugin.setBranding("/static/logo.png");
+
+        String page =
+                jenkinsRule.createWebClient().goTo("login").getWebResponse().getContentAsString();
+        assertTrue(page.contains(".custom-head"));
+        assertTrue(page.contains("Custom header"));
+        assertTrue(page.contains("Custom footer"));
+        assertTrue(page.contains("j_username"));
+        assertTrue(page.contains("j_password"));
+    }
+
+    @Test
+    void customCssCannotBreakOutOfStyleElement(JenkinsRule jenkinsRule) throws Exception {
+        LoginTheme plugin = Jenkins.get().getExtensionList(LoginTheme.class).get(0);
+        plugin.setCustomCSS("body > h1 { color: red; } </style><script>alert(1)</script>");
+
+        String page =
+                jenkinsRule.createWebClient().goTo("login").getWebResponse().getContentAsString();
+        assertTrue(page.contains("<style>body > h1 { color: red; }"));
+        assertFalse(page.contains("</style><script>"));
     }
 
     @Test

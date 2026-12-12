@@ -25,7 +25,9 @@ THE SOFTWARE.
 <j:jelly xmlns:j="jelly:core">
   <div class="app-branding app-sign-in-register__branding">
     <div class="app-branding__conic">
-      <div style="${it.customCSS}"></div>
+      <j:if test="${it.customCSS != null and !it.customCSS.isEmpty()}">
+        <style><j:out value="${it.customCSSForStyleTag}"/></style>
+      </j:if>
       <j:set var="imagesrc" defaultValue="${imagesURL}/svgs/logo.svg" value="${it.branding}"/>
       <img src="${imagesrc}" alt="${%logo}"/>
     </div>

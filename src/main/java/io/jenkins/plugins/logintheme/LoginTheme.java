@@ -90,6 +90,14 @@ public class LoginTheme extends SimplePageDecorator {
         return customCSS;
     }
 
+    /**
+     * Custom CSS with any {@code </style>} sequence removed, so it can safely be embedded in a
+     * {@code <style>} element without terminating it early.
+     */
+    public String getCustomCSSForStyleTag() {
+        return customCSS == null ? "" : customCSS.replaceAll("(?i)</style", "");
+    }
+
     public LoginTheme() {
         super();
         load();
