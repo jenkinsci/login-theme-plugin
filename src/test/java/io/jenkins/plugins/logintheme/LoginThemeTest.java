@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
+import java.util.Locale;
 import jenkins.model.Jenkins;
 import net.sf.json.JSONObject;
 import org.junit.jupiter.api.Test;
@@ -85,6 +86,39 @@ class LoginThemeTest {
                 jenkinsRule.createWebClient().goTo("login").getWebResponse().getContentAsString();
         assertTrue(page.contains("<style>body > h1 { color: red; }"));
         assertFalse(page.contains("</style><script>"));
+    }
+
+    @Test
+    void customCssCannotBreakOutOfStyleElementWithNestedPayload(JenkinsRule jenkinsRule) throws Exception {
+        LoginTheme plugin = Jenkins.get().getExtensionList(LoginTheme.class).get(0);
+        plugin.setCustomCSS("body{color:red}</sty</stylele><script>window.LT_XSS=3</script><style>");
+
+        String page =
+                jenkinsRule.createWebClient().goTo("login").getWebResponse().getContentAsString();
+        assertFalse(page.contains("</style><script>"));
+        assertFalse(page.contains("<script>window.LT_XSS"));
+    }
+
+    @Test
+    void customCssSanitizationCannotBeBypassedByNestedStyleTags(JenkinsRule jenkinsRule) {
+        LoginTheme plugin = new LoginTheme();
+        plugin.setCustomCSS("body{color:red}</sty</stylele><script>window.LT_XSS=3</script><style>");
+
+        String sanitized = plugin.getCustomCSSForStyleTag().toLowerCase(Locale.ROOT);
+        assertFalse(sanitized.contains("</style"));
+        assertFalse(sanitized.contains("<script"));
+        assertFalse(sanitized.contains("</script"));
+    }
+
+    @Test
+    void customCssKeepsAmpersandsInUrls(JenkinsRule jenkinsRule) throws Exception {
+        LoginTheme plugin = Jenkins.get().getExtensionList(LoginTheme.class).get(0);
+        plugin.setCustomCSS("body { background: url(\"/logo.svg?dark=1&v=2\"); }");
+
+        String page =
+                jenkinsRule.createWebClient().goTo("login").getWebResponse().getContentAsString();
+        assertTrue(page.contains("url(\"/logo.svg?dark=1&v=2\")"));
+        assertFalse(page.contains("&amp;v=2"));
     }
 
     @Test
