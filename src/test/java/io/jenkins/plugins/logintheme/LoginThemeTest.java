@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
+import hudson.security.HudsonPrivateSecurityRealm;
 import java.util.Locale;
 import jenkins.model.Jenkins;
 import net.sf.json.JSONObject;
@@ -91,23 +92,47 @@ class LoginThemeTest {
     @Test
     void customCssCannotBreakOutOfStyleElementWithNestedPayload(JenkinsRule jenkinsRule) throws Exception {
         LoginTheme plugin = Jenkins.get().getExtensionList(LoginTheme.class).get(0);
-        plugin.setCustomCSS("body{color:red}</sty</stylele><script>window.LT_XSS=3</script><style>");
+        plugin.setCustomCSS("body{color:red}</sty</stylele><scr<script>ipt>window.LT_XSS=3</scr</script>ipt>");
 
         String page =
                 jenkinsRule.createWebClient().goTo("login").getWebResponse().getContentAsString();
+        assertTrue(page.contains("<style>body{color:red}"));
         assertFalse(page.contains("</style><script>"));
-        assertFalse(page.contains("<script>window.LT_XSS"));
+        assertFalse(page.contains("<script>window.LT_XSS=3</script>"));
     }
 
     @Test
-    void customCssSanitizationCannotBeBypassedByNestedStyleTags(JenkinsRule jenkinsRule) {
+    void customCssSanitizationCannotBeBypassedByNestedTags(JenkinsRule jenkinsRule) {
         LoginTheme plugin = new LoginTheme();
-        plugin.setCustomCSS("body{color:red}</sty</stylele><script>window.LT_XSS=3</script><style>");
+        plugin.setCustomCSS("body{color:red}</sty</stylele><scr<script>ipt>window.LT_XSS=3</scr</script>ipt><style>");
 
         String sanitized = plugin.getCustomCSSForStyleTag().toLowerCase(Locale.ROOT);
         assertFalse(sanitized.contains("</style"));
         assertFalse(sanitized.contains("<script"));
         assertFalse(sanitized.contains("</script"));
+    }
+
+    @Test
+    void customCssSanitizationIsRepeatedUntilStable(JenkinsRule jenkinsRule) {
+        LoginTheme plugin = new LoginTheme();
+        plugin.setCustomCSS("</st</st</styleyleyle><scr<scr<script>iptipt>alert(1)");
+
+        String sanitized = plugin.getCustomCSSForStyleTag().toLowerCase(Locale.ROOT);
+        assertFalse(sanitized.contains("</style"));
+        assertFalse(sanitized.contains("<script"));
+    }
+
+    @Test
+    void signupPageRendersCustomTheme(JenkinsRule jenkinsRule) throws Exception {
+        jenkinsRule.jenkins.setSecurityRealm(new HudsonPrivateSecurityRealm(true));
+        LoginTheme plugin = Jenkins.get().getExtensionList(LoginTheme.class).get(0);
+        plugin.setUseDefaultTheme(false);
+        plugin.setCustomCSS("body { color: red; }");
+
+        String page =
+                jenkinsRule.createWebClient().goTo("signup").getWebResponse().getContentAsString();
+        assertTrue(page.contains("<style>body { color: red; }</style>"));
+        assertTrue(page.contains("id=\"username\""));
     }
 
     @Test

@@ -106,7 +106,6 @@ public class LoginTheme extends SimplePageDecorator {
             result = result.replaceAll("(?i)</style", "");
             result = result.replaceAll("(?i)<script", "");
             result = result.replaceAll("(?i)</script", "");
-            result = result.replaceAll("(?i)window\\.LT_XSS", "");
         } while (!result.equals(previous));
         return result;
     }
