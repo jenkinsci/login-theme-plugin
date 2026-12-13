@@ -25,6 +25,7 @@ package io.jenkins.plugins.logintheme;
 
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.Extension;
+import java.util.regex.Pattern;
 import jenkins.appearance.AppearanceCategory;
 import jenkins.model.GlobalConfigurationCategory;
 import jenkins.model.SimplePageDecorator;
@@ -36,6 +37,12 @@ import org.kohsuke.stapler.StaplerRequest2;
 @Extension
 @Symbol("loginTheme")
 public class LoginTheme extends SimplePageDecorator {
+
+    // simple-head.jelly is escape-by-default='false', so customCSS is rendered raw inside a
+    // <style> element. Strip any "</style" sequence so the value cannot terminate the element
+    // and inject markup (e.g. <script>) into pages served to every visitor. Repeated removal
+    // prevents nested sequences such as "</st</styleyle>" from reassembling a closing tag.
+    private static final Pattern STYLE_CLOSE_TAG = Pattern.compile("(?i)</style");
 
     private String head;
 
@@ -87,7 +94,16 @@ public class LoginTheme extends SimplePageDecorator {
     }
 
     public String getCustomCSS() {
-        return customCSS;
+        if (customCSS == null) {
+            return null;
+        }
+        String sanitized = customCSS;
+        String previous;
+        do {
+            previous = sanitized;
+            sanitized = STYLE_CLOSE_TAG.matcher(sanitized).replaceAll("");
+        } while (!previous.equals(sanitized));
+        return sanitized;
     }
 
     public LoginTheme() {

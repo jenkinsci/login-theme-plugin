@@ -63,6 +63,27 @@ class LoginThemeTest {
     }
 
     @Test
+    void customCSSCannotBreakOutOfStyleElement(JenkinsRule jenkinsRule) throws Exception {
+        jenkinsRule.jenkins.setSecurityRealm(jenkinsRule.createDummySecurityRealm());
+        LoginTheme plugin =
+                jenkinsRule.jenkins.getExtensionList(LoginTheme.class).get(0);
+        // Legitimate CSS using the child combinator must be preserved verbatim.
+        plugin.setCustomCSS("div > p { color: red; }");
+        assertEquals("div > p { color: red; }", plugin.getCustomCSS());
+
+        String payload = "body{color:red} </style><script>window.LT_XSS=1</script>"
+                + " </STYLE ><script>window.LT_XSS=2</script>"
+                + " </st</styleyle><script>window.LT_XSS=3</script>";
+        plugin.setCustomCSS(payload);
+        assertFalse(plugin.getCustomCSS().toLowerCase().contains("</style"), plugin.getCustomCSS());
+        String content =
+                jenkinsRule.createWebClient().goTo("login").getWebResponse().getContentAsString();
+        assertFalse(content.contains("</style><script>window.LT_XSS=1"), content);
+        assertFalse(content.toLowerCase().contains("</style ><script>window.lt_xss=2"), content);
+        assertFalse(content.contains("</st</styleyle><script>window.LT_XSS=3"), content);
+    }
+
+    @Test
     void testConfigure(JenkinsRule jenkinsRule) throws Exception {
         LoginTheme plugin = new LoginTheme();
 
