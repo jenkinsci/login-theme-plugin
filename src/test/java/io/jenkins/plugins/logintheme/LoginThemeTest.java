@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
 import net.sf.json.JSONObject;
+import org.htmlunit.html.HtmlPage;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
@@ -73,14 +74,22 @@ class LoginThemeTest {
 
         String payload = "body{color:red} </style><script>window.LT_XSS=1</script>"
                 + " </STYLE ><script>window.LT_XSS=2</script>"
-                + " </st</styleyle><script>window.LT_XSS=3</script>";
+                + " </st</styleyle><script>window.LT_XSS=3</script>"
+                + " </style/><script>window.LT_XSS=4</script>"
+                + " </style\t><script>window.LT_XSS=5</script>";
         plugin.setCustomCSS(payload);
         assertFalse(plugin.getCustomCSS().toLowerCase().contains("</style"), plugin.getCustomCSS());
-        String content =
-                jenkinsRule.createWebClient().goTo("login").getWebResponse().getContentAsString();
+        HtmlPage page = jenkinsRule.createWebClient().goTo("login");
+        String content = page.getWebResponse().getContentAsString();
         assertFalse(content.contains("</style><script>window.LT_XSS=1"), content);
         assertFalse(content.toLowerCase().contains("</style ><script>window.lt_xss=2"), content);
         assertFalse(content.contains("</st</styleyle><script>window.LT_XSS=3"), content);
+        assertFalse(content.contains("</style/><script>window.LT_XSS=4"), content);
+        assertFalse(content.contains("</style\t><script>window.LT_XSS=5"), content);
+        // The payload text remains inert inside the <style> element: the parsed login page
+        // must not contain any <script> element created from the customCSS value.
+        page.getElementsByTagName("script")
+                .forEach(script -> assertFalse(script.getTextContent().contains("LT_XSS"), script.getTextContent()));
     }
 
     @Test
