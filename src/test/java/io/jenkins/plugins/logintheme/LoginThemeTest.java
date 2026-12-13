@@ -68,9 +68,12 @@ class LoginThemeTest {
         jenkinsRule.jenkins.setSecurityRealm(jenkinsRule.createDummySecurityRealm());
         LoginTheme plugin =
                 jenkinsRule.jenkins.getExtensionList(LoginTheme.class).get(0);
-        // Legitimate CSS using the child combinator must be preserved verbatim.
+        // The configured value is returned verbatim; only the value prepared for the
+        // raw-text <style> element is sanitized. Legitimate CSS using the child
+        // combinator must be preserved verbatim in both.
         plugin.setCustomCSS("div > p { color: red; }");
         assertEquals("div > p { color: red; }", plugin.getCustomCSS());
+        assertEquals("div > p { color: red; }", plugin.getCustomCSSForStyleTag());
 
         String payload = "body{color:red} </style><script>window.LT_XSS=1</script>"
                 + " </STYLE ><script>window.LT_XSS=2</script>"
@@ -78,7 +81,8 @@ class LoginThemeTest {
                 + " </style/><script>window.LT_XSS=4</script>"
                 + " </style\t><script>window.LT_XSS=5</script>";
         plugin.setCustomCSS(payload);
-        assertFalse(plugin.getCustomCSS().toLowerCase().contains("</style"), plugin.getCustomCSS());
+        assertFalse(
+                plugin.getCustomCSSForStyleTag().toLowerCase().contains("</style"), plugin.getCustomCSSForStyleTag());
         HtmlPage page = jenkinsRule.createWebClient().goTo("login");
         String content = page.getWebResponse().getContentAsString();
         assertFalse(content.contains("</style><script>window.LT_XSS=1"), content);

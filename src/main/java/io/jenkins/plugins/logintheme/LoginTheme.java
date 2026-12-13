@@ -94,6 +94,22 @@ public class LoginTheme extends SimplePageDecorator {
     }
 
     public String getCustomCSS() {
+        return customCSS;
+    }
+
+    /**
+     * Custom CSS safe to embed raw inside a {@code <style>} element.
+     *
+     * <p>{@code simple-head.jelly} is {@code escape-by-default='false'}, so the value is written
+     * unescaped. That is required for legitimate CSS ({@code div > p}, {@code &} in URLs), since
+     * entities are not parsed inside a raw-text {@code <style>} element. To stop the value from
+     * terminating the element and injecting markup (e.g. {@code <script>}) into pages served to
+     * every visitor, any {@code </style} sequence is stripped here, at the output point, while
+     * {@link #getCustomCSS()} keeps returning the configured value verbatim. Removal is repeated
+     * until stable so nested sequences such as {@code </st</styleyle>} cannot reassemble a
+     * closing tag.
+     */
+    public String getCustomCSSForStyleTag() {
         if (customCSS == null) {
             return null;
         }
