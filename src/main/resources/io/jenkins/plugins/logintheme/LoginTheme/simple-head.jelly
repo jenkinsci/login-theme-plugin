@@ -27,4 +27,7 @@ THE SOFTWARE.
         <st:include class="jenkins.model.DefaultSimplePageDecorator" page="simple-head.jelly" />
     </j:if>
     ${it.head}
+    <j:if test="${it.customCSSForStyleTag != null and it.customCSSForStyleTag != ''}">
+        <style><%=h(it.customCSSForStyleTag)%></style>
+    </j:if>
 </j:jelly>
