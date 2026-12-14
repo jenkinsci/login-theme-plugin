@@ -90,6 +90,26 @@ public class LoginTheme extends SimplePageDecorator {
         return customCSS;
     }
 
+    /**
+     * Custom CSS with any {@code </style>} and {@code <script>} sequences removed, so it can safely be embedded in a
+     * {@code <style>} element without terminating it early or allowing script injection.
+     * Stripping is looped until no further changes occur to catch nested/bypassed patterns.
+     */
+    public String getCustomCSSForStyleTag() {
+        if (customCSS == null) {
+            return "";
+        }
+        String result = customCSS;
+        String previous;
+        do {
+            previous = result;
+            result = result.replaceAll("(?i)</style", "");
+            result = result.replaceAll("(?i)<script", "");
+            result = result.replaceAll("(?i)</script", "");
+        } while (!result.equals(previous));
+        return result;
+    }
+
     public LoginTheme() {
         super();
         load();

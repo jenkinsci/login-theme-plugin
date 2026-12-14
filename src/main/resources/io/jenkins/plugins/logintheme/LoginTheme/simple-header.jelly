@@ -24,7 +24,7 @@ THE SOFTWARE.
 <?jelly escape-by-default='false'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
     <j:if test="${it.useDefaultTheme}">
-        <st:include class="jenkins.model.DefaultSimplePageDecorator" page="simple-header.jelly" />
+        <st:include class="jenkins.model.DefaultSimplePageDecorator" page="simple-header.jelly" optional="true" />
     </j:if>
-    ${it.header}
+    ${it.header != null ? it.header : ''}
 </j:jelly>
