@@ -38,7 +38,7 @@ import org.kohsuke.stapler.StaplerRequest2;
 @Symbol("loginTheme")
 public class LoginTheme extends SimplePageDecorator {
 
-    private static final Pattern STYLE_CLOSE_TAG = Pattern.compile("(?i)</style");
+    private static final Pattern STYLE_CLOSE_TAG = Pattern.compile("(?i)<(/style)");
 
     private String head;
 
@@ -94,19 +94,13 @@ public class LoginTheme extends SimplePageDecorator {
     }
 
     /**
-     * Returns {@code customCSS} with closing {@code </style} sequences stripped for raw output.
+     * Escapes closing {@code </style} sequences for raw output inside a {@code <style>} element.
      */
     public String getCustomCSSForStyleTag() {
         if (customCSS == null) {
             return null;
         }
-        String sanitized = customCSS;
-        String previous;
-        do {
-            previous = sanitized;
-            sanitized = STYLE_CLOSE_TAG.matcher(sanitized).replaceAll("");
-        } while (!previous.equals(sanitized));
-        return sanitized;
+        return STYLE_CLOSE_TAG.matcher(customCSS).replaceAll("\\\\3c $1");
     }
 
     public LoginTheme() {

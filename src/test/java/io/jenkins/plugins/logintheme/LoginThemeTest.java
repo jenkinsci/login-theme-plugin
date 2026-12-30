@@ -92,6 +92,24 @@ class LoginThemeTest {
     }
 
     @Test
+    void customCSSPreservesQuotedStyleCloseSequence(JenkinsRule jenkinsRule) throws Exception {
+        jenkinsRule.jenkins.setSecurityRealm(jenkinsRule.createDummySecurityRealm());
+        LoginTheme plugin =
+                jenkinsRule.jenkins.getExtensionList(LoginTheme.class).get(0);
+        String css = "a::after { content: \"</style>\"; }";
+        plugin.setCustomCSS(css);
+        assertEquals(css, plugin.getCustomCSS());
+        assertEquals("a::after { content: \"\\3c /style>\"; }", plugin.getCustomCSSForStyleTag());
+
+        String content =
+                jenkinsRule.createWebClient().goTo("login").getWebResponse().getContentAsString();
+        assertTrue(content.contains("<style>a::after { content: \"\\3c /style>\"; }</style>"), content);
+
+        plugin.setCustomCSS("a::after { content: \"</STYLE>\"; }");
+        assertEquals("a::after { content: \"\\3c /STYLE>\"; }", plugin.getCustomCSSForStyleTag());
+    }
+
+    @Test
     void testConfigure(JenkinsRule jenkinsRule) throws Exception {
         LoginTheme plugin = new LoginTheme();
 
