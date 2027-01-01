@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
+import hudson.security.HudsonPrivateSecurityRealm;
+import java.util.Locale;
 import net.sf.json.JSONObject;
 import org.htmlunit.html.HtmlPage;
 import org.junit.jupiter.api.Test;
@@ -107,6 +109,89 @@ class LoginThemeTest {
 
         plugin.setCustomCSS("a::after { content: \"</STYLE>\"; }");
         assertEquals("a::after { content: \"\\3c /STYLE>\"; }", plugin.getCustomCSSForStyleTag());
+    }
+
+    @Test
+    void loginPageRendersWithDefaultThemeAndNullFields(JenkinsRule jenkinsRule) throws Exception {
+        jenkinsRule.jenkins.setSecurityRealm(jenkinsRule.createDummySecurityRealm());
+        LoginTheme plugin =
+                jenkinsRule.jenkins.getExtensionList(LoginTheme.class).get(0);
+        plugin.setUseDefaultTheme(true);
+        plugin.setHead(null);
+        plugin.setHeader(null);
+        plugin.setFooter(null);
+        plugin.setCustomCSS(null);
+
+        String page =
+                jenkinsRule.createWebClient().goTo("login").getWebResponse().getContentAsString();
+        assertTrue(page.contains("j_username"));
+        assertTrue(page.contains("j_password"));
+        assertFalse(page.contains("<style></style>"), page);
+    }
+
+    @Test
+    void loginPageRendersCustomTheme(JenkinsRule jenkinsRule) throws Exception {
+        jenkinsRule.jenkins.setSecurityRealm(jenkinsRule.createDummySecurityRealm());
+        LoginTheme plugin =
+                jenkinsRule.jenkins.getExtensionList(LoginTheme.class).get(0);
+        plugin.setUseDefaultTheme(false);
+        plugin.setHead("<style>.custom-head { color: red; }</style>");
+        plugin.setHeader("<h3>Custom header</h3>");
+        plugin.setFooter("<p>Custom footer</p>");
+        plugin.setBranding("/static/logo.png");
+
+        String page =
+                jenkinsRule.createWebClient().goTo("login").getWebResponse().getContentAsString();
+        assertTrue(page.contains(".custom-head"));
+        assertTrue(page.contains("Custom header"));
+        assertTrue(page.contains("Custom footer"));
+        assertTrue(page.contains("j_username"));
+        assertTrue(page.contains("j_password"));
+    }
+
+    @Test
+    void signupPageRendersCustomTheme(JenkinsRule jenkinsRule) throws Exception {
+        jenkinsRule.jenkins.setSecurityRealm(new HudsonPrivateSecurityRealm(true));
+        LoginTheme plugin =
+                jenkinsRule.jenkins.getExtensionList(LoginTheme.class).get(0);
+        plugin.setUseDefaultTheme(false);
+        plugin.setCustomCSS("body { color: red; }");
+
+        String page =
+                jenkinsRule.createWebClient().goTo("signup").getWebResponse().getContentAsString();
+        assertTrue(page.contains("<style>body { color: red; }</style>"), page);
+        assertTrue(page.contains("id=\"username\""), page);
+    }
+
+    @Test
+    void customCssKeepsAmpersandsInUrls(JenkinsRule jenkinsRule) throws Exception {
+        jenkinsRule.jenkins.setSecurityRealm(jenkinsRule.createDummySecurityRealm());
+        LoginTheme plugin =
+                jenkinsRule.jenkins.getExtensionList(LoginTheme.class).get(0);
+        plugin.setCustomCSS("body { background: url(\"/logo.svg?dark=1&v=2\"); }");
+
+        String page =
+                jenkinsRule.createWebClient().goTo("login").getWebResponse().getContentAsString();
+        assertTrue(page.contains("url(\"/logo.svg?dark=1&v=2\")"), page);
+        assertFalse(page.contains("&amp;v=2"), page);
+    }
+
+    @Test
+    void customCssCannotBreakOutOfStyleElementWithNestedPayloads(JenkinsRule jenkinsRule) throws Exception {
+        jenkinsRule.jenkins.setSecurityRealm(jenkinsRule.createDummySecurityRealm());
+        LoginTheme plugin =
+                jenkinsRule.jenkins.getExtensionList(LoginTheme.class).get(0);
+
+        String nestedPayload = "body{color:red}</sty</stylele><script>window.LT_XSS=3</script><style>"
+                + " </st</st</styleyleyle><scr<script>ipt>window.LT_XSS=4</scr</script>ipt>";
+        plugin.setCustomCSS(nestedPayload);
+
+        String sanitized = plugin.getCustomCSSForStyleTag();
+        assertFalse(sanitized.toLowerCase(Locale.ROOT).contains("</style"), sanitized);
+
+        HtmlPage page = jenkinsRule.createWebClient().goTo("login");
+        page.getElementsByTagName("script")
+                .forEach(script -> assertFalse(script.getTextContent().contains("LT_XSS"), script.getTextContent()));
     }
 
     @Test

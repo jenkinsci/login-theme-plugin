@@ -35,7 +35,7 @@ appearance:
     head: ''
     header: '<h3>Welcome to login theme Jenkins</h3>'
     branding: 'Image Url'
-    customCSS: ''
+    customCSS: 'body { background-color: #fff; }'
     useDefaultTheme: true
 ```
 
