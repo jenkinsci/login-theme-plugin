@@ -25,6 +25,7 @@ package io.jenkins.plugins.logintheme;
 
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.Extension;
+import java.util.regex.Pattern;
 import jenkins.appearance.AppearanceCategory;
 import jenkins.model.GlobalConfigurationCategory;
 import jenkins.model.SimplePageDecorator;
@@ -36,6 +37,8 @@ import org.kohsuke.stapler.StaplerRequest2;
 @Extension
 @Symbol("loginTheme")
 public class LoginTheme extends SimplePageDecorator {
+
+    private static final Pattern STYLE_CLOSE_TAG = Pattern.compile("(?i)<(/style)");
 
     private String head;
 
@@ -88,6 +91,16 @@ public class LoginTheme extends SimplePageDecorator {
 
     public String getCustomCSS() {
         return customCSS;
+    }
+
+    /**
+     * Escapes closing {@code </style} sequences for raw output inside a {@code <style>} element.
+     */
+    public String getCustomCSSForStyleTag() {
+        if (customCSS == null) {
+            return null;
+        }
+        return STYLE_CLOSE_TAG.matcher(customCSS).replaceAll("\\\\3c $1");
     }
 
     public LoginTheme() {
